@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Пошук по базі знань «Сузірʼя»</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --primary: #1f6feb;
+      --text: #1f2328;
+      --muted: #59636e;
+      --warn-bg: #fff8c5;
+      --warn-border: #d4a72c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1320px; margin: 0 auto; padding: 24px 16px; }
+    header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
+    header h1 { margin: 0; font-size: 1.5rem; }
+    .badge {
+      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: #ddf4ff;
+      color: #0969da;
+      border: 1px solid #54aeff66;
+    }
+    .alert {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .alert code {
+      background: rgba(0,0,0,0.06);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .search-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 24px;
+    }
+    .query-row { display: flex; gap: 10px; margin-bottom: 14px; }
+    .query-row input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      font-size: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .query-row button {
+      padding: 10px 20px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background: var(--primary);
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field select, .field input {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      font-size: 0.9rem;
+    }
+    .results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) { .results-grid { grid-template-columns: 1fr; } }
+    .column-header {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+      display: flex;
+      justify-content: space-between;
+    }
+    .hit-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .hit-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .hit-title { font-weight: 700; font-size: 1rem; }
+    .hit-score {
+      font-family: monospace;
+      font-size: 0.85rem;
+      background: #eff2f5;
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .hit-source { font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+    .meta-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tag {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: #f0f3f6;
+      border: 1px solid #d8dee4;
+    }
+    .tag.archive { background: #ffebe9; border-color: #ff818266; color: #cf222e; }
+    .tag.staff { background: #fbefff; border-color: #d2a8ff66; color: #8250df; }
+    .hit-text {
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+      background: #fafbfc;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #eaeef2;
+    }
+    .empty { color: var(--muted); font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>База знань магазину «Сузірʼя»</h1>
+      {% if index_ready %}
+        <span class="badge">Індекс активний • {{ chunks_count }} фрагментів</span>
+      {% else %}
+        <span class="badge" style="background:#ffebe9;color:#cf222e;">Індекс відсутній</span>
+      {% endif %}
+    </header>
+
+    {% if not index_ready %}
+      <div class="alert">
+        <strong>Індекс не завантажено.</strong> {{ load_error }}<br><br>
+        Послідовність дій:
+        <ol style="margin:6px 0 0 18px;">
+          <li>Переконайтеся, що документи знаходяться у папці <code>docs/</code>.</li>
+          <li>Запустіть індексацію: <code>python ingest.py</code></li>
+          <li>Перезапустіть застосунок: <code>uvicorn app.main:app --reload</code></li>
+        </ol>
+      </div>
+    {% endif %}
+
+    <form class="search-panel" method="get" action="/">
+      <div class="query-row">
+        <input
+          type="text"
+          name="q"
+          value="{{ q }}"
+          placeholder="Введіть запит (напр.: як повернути товар без чека або правила доставки)..."
+          {% if not index_ready %}disabled{% endif %}
+        />
+        <button type="submit" {% if not index_ready %}disabled{% endif %}>Шукати</button>
+      </div>
+
+      <div class="controls-grid">
+        <div class="field">
+          <label for="top_k">Кількість (top-k)</label>
+          <input id="top_k" type="number" name="top_k" min="1" max="20" value="{{ top_k }}" />
+        </div>
+
+        <div class="field">
+          <label for="min_score">Поріг схожості (вектор)</label>
+          <input id="min_score" type="number" step="0.05" min="-1" max="1" name="min_score" value="{{ min_score }}" />
+        </div>
+
+        <div class="field">
+          <label for="category">Категорія</label>
+          <select id="category" name="category">
+            <option value="">Усі категорії</option>
+            {% for opt in filter_options.category %}
+              <option value="{{ opt }}" {% if selected_filters.category == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="product">Товар</label>
+          <select id="product" name="product">
+            <option value="">Усі товари</option>
+            {% for opt in filter_options.product %}
+              <option value="{{ opt }}" {% if selected_filters.product == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="audience">Аудиторія</label>
+          <select id="audience" name="audience">
+            <option value="">Уся аудиторія</option>
+            {% for opt in filter_options.audience %}
+              <option value="{{ opt }}" {% if selected_filters.audience == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="status">Статус</label>
+          <select id="status" name="status">
+            <option value="">Усі статуси</option>
+            {% for opt in filter_options.status %}
+              <option value="{{ opt }}" {% if selected_filters.status == opt %}selected{% endif %}>{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </form>
+
+    {% if index_ready and q.strip() %}
+      <div class="results-grid">
+        <section>
+          <h2 class="column-header">
+            <span>Векторний пошук (ембедінги)</span>
+            <span>{{ vector_results|length }}</span>
+          </h2>
+          {% if vector_results %}
+            {% for hit in vector_results %}
+              <article class="hit-card">
+                <div class="hit-top">
+                  <span class="hit-title">{{ hit.title }}</span>
+                  <span class="hit-score">score: {{ "%.4f"|format(hit.score) }}</span>
+                </div>
+                <div class="hit-source">Джерело: <code>{{ hit.source }}</code></div>
+                <div class="meta-tags">
+                  <span class="tag">Категорія: {{ hit.metadata.category }}</span>
+                  <span class="tag">Товар: {{ hit.metadata.product }}</span>
+                  <span class="tag {% if 'персонал' in hit.metadata.audience|lower %}staff{% endif %}">
+                    Аудиторія: {{ hit.metadata.audience }}
+                  </span>
+                  <span class="tag {% if 'архів' in hit.metadata.status|lower %}archive{% endif %}">
+                    Статус: {{ hit.metadata.status }}
+                  </span>
+                  <span class="tag">Редакція: {{ hit.metadata.updated_at }}</span>
+                </div>
+                <div class="hit-text">{{ hit.text }}</div>
+              </article>
+            {% endfor %}
+          {% else %}
+            <p class="empty">За заданим порогом схожості та фільтрами фрагментів не знайдено.</p>
+          {% endif %}
+        </section>
+
+        <section>
+          <h2 class="column-header">
+            <span>Пошук за ключовими словами (BM25)</span>
+            <span>{{ keyword_results|length }}</span>
+          </h2>
+          {% if keyword_results %}
+            {% for hit in keyword_results %}
+              <article class="hit-card">
+                <div class="hit-top">
+                  <span class="hit-title">{{ hit.title }}</span>
+                  <span class="hit-score">BM25: {{ "%.4f"|format(hit.score) }}</span>
+                </div>
+                <div class="hit-source">Джерело: <code>{{ hit.source }}</code></div>
+                <div class="meta-tags">
+                  <span class="tag">Категорія: {{ hit.metadata.category }}</span>
+                  <span class="tag">Товар: {{ hit.metadata.product }}</span>
+                  <span class="tag {% if 'персонал' in hit.metadata.audience|lower %}staff{% endif %}">
+                    Аудиторія: {{ hit.metadata.audience }}
+                  </span>
+                  <span class="tag {% if 'архів' in hit.metadata.status|lower %}archive{% endif %}">
+                    Статус: {{ hit.metadata.status }}
+                  </span>
+                  <span class="tag">Редакція: {{ hit.metadata.updated_at }}</span>
+                </div>
+                <div class="hit-text">{{ hit.text }}</div>
+              </article>
+            {% endfor %}
+          {% else %}
+            <p class="empty">Збігів за ключовими словами не знайдено.</p>
+          {% endif %}
+        </section>
+      </div>
+    {% endif %}
+  </div>
+</body>
+</html>
